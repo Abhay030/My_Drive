@@ -56,6 +56,8 @@ function App() {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showViewerModal, setShowViewerModal] = useState(false);
   const [viewerImage, setViewerImage] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { id, name, type }
 
   // Form states
   const [newFolderName, setNewFolderName] = useState('');
@@ -232,33 +234,34 @@ function App() {
     }
   };
 
-  const handleDeleteFolder = async (e, folderId) => {
-    e.stopPropagation(); // Stop selection or navigation trigger
-    if (!window.confirm('Are you sure you want to delete this folder and all its contents?')) return;
-    setError(null);
-    try {
-      await apiRequest(`/folders/${folderId}`, 'DELETE');
-      if (selectedItem && selectedItem._id === folderId) {
-        setSelectedItem(null);
-      }
-      fetchDirectory(currentFolder ? currentFolder._id : null);
-    } catch (err) {
-      setError(err.message);
-    }
+  const openDeleteModal = (e, id, name, type) => {
+    e.stopPropagation();
+    setDeleteTarget({ id, name, type });
+    setShowDeleteModal(true);
   };
 
-  const handleDeleteImage = async (e, imageId) => {
-    e.stopPropagation(); // Stop selection trigger
-    if (!window.confirm('Are you sure you want to delete this image?')) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     setError(null);
+    const { id, type } = deleteTarget;
     try {
-      await apiRequest(`/images/${imageId}`, 'DELETE');
-      if (selectedItem && selectedItem._id === imageId) {
+      if (type === 'folder') {
+        await apiRequest(`/folders/${id}`, 'DELETE');
+      } else {
+        await apiRequest(`/images/${id}`, 'DELETE');
+      }
+      
+      if (selectedItem && selectedItem._id === id) {
         setSelectedItem(null);
       }
+      
+      setShowDeleteModal(false);
+      setDeleteTarget(null);
       fetchDirectory(currentFolder ? currentFolder._id : null);
     } catch (err) {
       setError(err.message);
+      setShowDeleteModal(false);
+      setDeleteTarget(null);
     }
   };
 
@@ -604,7 +607,7 @@ function App() {
                           >
                             <button 
                               className="btn-card-delete" 
-                              onClick={(e) => handleDeleteFolder(e, folder._id)}
+                              onClick={(e) => openDeleteModal(e, folder._id, folder.name, 'folder')}
                               title="Delete Folder"
                             >
                               <Trash2 size={13} />
@@ -642,7 +645,7 @@ function App() {
                           >
                             <button 
                               className="btn-card-delete" 
-                              onClick={(e) => handleDeleteImage(e, img._id)}
+                              onClick={(e) => openDeleteModal(e, img._id, img.name, 'image')}
                               title="Delete Image"
                             >
                               <Trash2 size={13} />
@@ -727,7 +730,7 @@ function App() {
                             <button 
                               className="btn-card-delete" 
                               style={{ position: 'relative', top: 'auto', right: 'auto', opacity: 1 }}
-                              onClick={(e) => handleDeleteFolder(e, folder._id)}
+                              onClick={(e) => openDeleteModal(e, folder._id, folder.name, 'folder')}
                               title="Delete Folder"
                             >
                               <Trash2 size={13} />
@@ -757,7 +760,7 @@ function App() {
                             <button 
                               className="btn-card-delete" 
                               style={{ position: 'relative', top: 'auto', right: 'auto', opacity: 1 }}
-                              onClick={(e) => handleDeleteImage(e, img._id)}
+                              onClick={(e) => openDeleteModal(e, img._id, img.name, 'image')}
                               title="Delete Image"
                             >
                               <Trash2 size={13} />
@@ -987,6 +990,44 @@ function App() {
             />
             <div className="image-viewer-info">
               {viewerImage.name} ({formatBytes(viewerImage.size)})
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {showDeleteModal && deleteTarget && (
+        <div className="modal-overlay" onClick={() => { setShowDeleteModal(false); setDeleteTarget(null); }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title" style={{ color: 'var(--text-error)' }}>
+                Delete {deleteTarget.type === 'folder' ? 'Folder' : 'Image'}?
+              </h3>
+              <button className="btn-close" onClick={() => { setShowDeleteModal(false); setDeleteTarget(null); }}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ fontSize: '0.92rem', color: 'var(--text-main)', margin: '12px 0 20px 0', lineHeight: '1.5' }}>
+              Are you sure you want to delete <strong>"{deleteTarget.name}"</strong>? 
+              {deleteTarget.type === 'folder' && " All nested folders and images inside it will be permanently deleted."} 
+              This action cannot be undone.
+            </div>
+            <div className="modal-footer">
+              <button 
+                type="button" 
+                className="btn modal-btn-cancel" 
+                onClick={() => { setShowDeleteModal(false); setDeleteTarget(null); }}
+              >
+                Cancel
+              </button>
+              <button 
+                type="button" 
+                className="btn btn-danger" 
+                onClick={handleConfirmDelete}
+                style={{ width: 'auto' }}
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>

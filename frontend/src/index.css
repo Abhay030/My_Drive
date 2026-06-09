@@ -194,6 +194,17 @@ body {
   transform: none;
 }
 
+.btn-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  border: none;
+  color: white;
+}
+
+.btn-danger:hover {
+  background: linear-gradient(135deg, #F87171, #EF4444);
+  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.35);
+}
+
 /* Dashboard Layout */
 .dashboard-container {
   display: flex;
